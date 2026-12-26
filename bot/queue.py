@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 logger = logging.getLogger(__name__)
 
 BatchHandler = Callable[[str, list[str]], Awaitable[None]]
+ExclusiveTaskFactory = Callable[[], Awaitable[None]]
 
 
 class ChatQueueManager:
@@ -58,6 +59,26 @@ class ChatQueueManager:
                 logger.info("Cancelled queued task for key=%s", key)
             except Exception:
                 logger.exception("Unhandled error in batch handler for key=%s", key)
+            finally:
+                if self._running_tasks.get(key) is task:
+                    self._running_tasks.pop(key, None)
+
+    def schedule_exclusive(self, key: str, coro_factory: ExclusiveTaskFactory) -> asyncio.Task[None]:
+        """Run a dedicated task serialized on `key`'s lock without debouncing."""
+        return asyncio.create_task(self.run_exclusive(key, coro_factory))
+
+    async def run_exclusive(self, key: str, coro_factory: ExclusiveTaskFactory) -> None:
+        """Acquire `key`'s lock and execute `coro_factory` as a cancellable active task."""
+        lock = self._get_lock(key)
+        async with lock:
+            task = asyncio.create_task(coro_factory())
+            self._running_tasks[key] = task
+            try:
+                await task
+            except asyncio.CancelledError:
+                logger.info("Cancelled exclusive task for key=%s", key)
+            except Exception:
+                logger.exception("Unhandled error in exclusive task for key=%s", key)
             finally:
                 if self._running_tasks.get(key) is task:
                     self._running_tasks.pop(key, None)

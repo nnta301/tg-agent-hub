@@ -46,6 +46,10 @@ class Config:
     daily_briefing_chat_id: int | None
     morning_briefing_time: str
     evening_checkin_time: str
+    weekly_review_day: str
+    weekly_review_time: str
+    weekly_review_model: str
+    history_retention_days: int
     project_root: Path
     workspace_dir: Path
 
@@ -77,6 +81,13 @@ class Config:
         daily_briefing_chat_id = int(raw_briefing_chat) if raw_briefing_chat else None
         morning_briefing_time = os.getenv("MORNING_BRIEFING_TIME", "07:00").strip()
         evening_checkin_time = os.getenv("EVENING_CHECKIN_TIME", "21:30").strip()
+        weekly_review_day = os.getenv("WEEKLY_REVIEW_DAY", "sun").strip() or "sun"
+        weekly_review_time = os.getenv("WEEKLY_REVIEW_TIME", "21:00").strip()
+        weekly_review_model = (
+            os.getenv("WEEKLY_REVIEW_MODEL", "gemini-4-neon-high").strip()
+            or "gemini-4-neon-high"
+        )
+        history_retention_days = max(1, int(os.getenv("HISTORY_RETENTION_DAYS", "30")))
 
         workspace_dir = project_root / "workspace"
         return cls(
@@ -99,6 +110,10 @@ class Config:
             daily_briefing_chat_id=daily_briefing_chat_id,
             morning_briefing_time=morning_briefing_time,
             evening_checkin_time=evening_checkin_time,
+            weekly_review_day=weekly_review_day,
+            weekly_review_time=weekly_review_time,
+            weekly_review_model=weekly_review_model,
+            history_retention_days=history_retention_days,
             project_root=project_root,
             workspace_dir=workspace_dir,
         )

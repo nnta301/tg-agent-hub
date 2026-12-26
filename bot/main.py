@@ -26,7 +26,7 @@ from bot.config import Config
 from bot.context_store import ContextStore
 from bot.queue import ChatQueueManager
 from bot.router import parse_agent_prefix
-from bot.scheduler import DailyScheduler
+from bot.scheduler import DailyScheduler, WEEKDAY_NAMES_VI, parse_weekday
 from bot.utils import (
     build_prompt,
     extract_confirm_marker,
@@ -107,7 +107,10 @@ class TelegramAgentHub:
     def __init__(self, config: Config) -> None:
         self.config = config
         self.adapters: dict[str, BaseAgentAdapter] = create_adapters(config)
-        self.context_store = ContextStore(config.workspace_dir)
+        self.context_store = ContextStore(
+            config.workspace_dir,
+            history_retention_days=config.history_retention_days,
+        )
         self.voice_dir = config.workspace_dir / ".voice"
         self.voice_dir.mkdir(parents=True, exist_ok=True)
         self.queue = ChatQueueManager(
@@ -138,6 +141,19 @@ class TelegramAgentHub:
                 hhmm=self.config.evening_checkin_time,
                 callback=self._run_evening_checkin,
             )
+        if self.config.weekly_review_time:
+            added = self.scheduler.add_weekly_job(
+                name="Rà soát & đề xuất tuần",
+                weekday=self.config.weekly_review_day,
+                hhmm=self.config.weekly_review_time,
+                callback=self._run_weekly_review,
+            )
+            if not added:
+                logger.warning(
+                    "Invalid weekly review schedule: day=%r time=%r",
+                    self.config.weekly_review_day,
+                    self.config.weekly_review_time,
+                )
 
     def _is_authorized(self, update: Update) -> bool:
         user = update.effective_user
@@ -210,6 +226,138 @@ class TelegramAgentHub:
         )
         self.queue.enqueue(context_key, prompt)
 
+    def _build_weekly_review_prompt(self) -> str:
+        history_files = self.context_store.list_recent_history_files(
+            days=7,
+            tz_name=self.config.timezone,
+        )
+        if history_files:
+            history_list = ", ".join(f.name for f in history_files)
+            history_note = f"Các file nhật ký 7 ngày gần nhất hiện có trong `workspace/.history/`: {history_list}."
+        else:
+            history_note = (
+                "Thư mục `workspace/.history/` hiện chưa có đủ dữ liệu nhiều ngày; "
+                "hãy kết hợp đọc thêm các file trong `workspace/.contexts/`."
+            )
+
+        repo_root = self.config.project_root
+        log_file = repo_root / "logs" / "bot.log"
+        return (
+            "Hãy thực hiện BÁO CÁO RÀ SOÁT & CỐ VẤN NÂNG CẤP HÀNG TUẦN (Weekly Self-Improvement) "
+            f"cho hệ thống `tg-agent-hub` (thư mục gốc repo: `{repo_root}`).\n\n"
+            "### 1. Nguồn dữ liệu cần tự đọc trước khi viết báo cáo\n"
+            f"- Nhật ký hội thoại & lỗi 7 ngày gần nhất: `{self.config.workspace_dir / '.history'}` ({history_note}) "
+            f"và ngữ cảnh gần đây tại `{self.config.workspace_dir / '.contexts'}`.\n"
+            f"- Log hệ thống & lỗi gửi tin: `{log_file}` (rà các lượt lỗi, timeout, vướng quyền, gửi Telegram thất bại hoặc bot không phản hồi).\n"
+            f"- Mã nguồn & cấu hình repo: `{repo_root / 'bot'}`, `{repo_root / 'adapters'}`, `{repo_root / 'scripts'}`, "
+            f"`{repo_root / '.env.example'}`, `{repo_root / 'README.md'}`, `{self.config.workspace_dir / 'AGENTS.md'}`.\n"
+            f"- Ý tưởng & bộ nhớ dùng chung: `{self.config.workspace_dir / 'ideas'}` cùng các file trong `workspace/schedule/` và `workspace/study/`.\n\n"
+            "### 2. Trình bày báo cáo gọn, dễ đọc trên iPhone theo đúng 6 hạng mục\n"
+            "1. **Chẩn đoán lỗi & tin nhắn không gửi/không phản hồi được:** Chỉ rõ các sự cố đã xảy ra trong tuần, nguyên nhân gốc và cách vá dứt điểm.\n"
+            "2. **Tự đánh giá repo (`tg-agent-hub`):** Điểm yếu, nút thắt hoặc chỗ cần tối ưu trong code, cấu hình, `AGENTS.md`, `workspace/`.\n"
+            "3. **Tính năng người dùng từng yêu cầu nhưng chưa có trong repo:** Đối chiếu yêu cầu trong lịch sử chat với code hiện tại để không bỏ sót.\n"
+            "4. **Đánh giá cách người dùng đang sử dụng bot:** Chỉ ra thói quen chưa tối ưu hoặc tính năng/lệnh có sẵn chưa tận dụng hết, kèm gợi ý cụ thể.\n"
+            "5. **Nhắc lại ý tưởng đã nghĩ ra nhưng chưa làm:** Quét `workspace/ideas/` và các ý tưởng người dùng từng nhắc trong chat nhưng chưa triển khai.\n"
+            "6. **Đề xuất nâng cấp theo độ ưu tiên:** Chia rõ nhóm **Nên làm ngay** và **Để sau**.\n\n"
+            "### 3. Nguyên tắc an toàn bắt buộc\n"
+            "- **CHỈ báo cáo và đề xuất** — tuyệt đối KHÔNG tự ý sửa mã nguồn, `.env`, lịch hay file dữ liệu trong lượt này.\n"
+            "- Nếu có nhóm cải tiến/sửa lỗi cụ thể có thể làm ngay khi người dùng duyệt, hãy kết thúc bằng đúng 1 dòng riêng `[NEED_CONFIRM]` "
+            "để bot hiện nút xác nhận trên Telegram."
+        )
+
+    async def _run_weekly_review(self) -> None:
+        chat_id = self.config.effective_briefing_chat_id()
+        if chat_id is None or self._application is None:
+            return
+        context_key = ContextStore.make_key(chat_id, None)
+        self._chat_meta[context_key] = (chat_id, None, None)
+        await self.queue.run_exclusive(
+            context_key,
+            lambda: self._execute_weekly_review(
+                context_key=context_key,
+                chat_id=chat_id,
+                thread_id=None,
+                topic_name=None,
+                trigger_label="[Tự động 21:00 Chủ nhật] Rà soát & đề xuất nâng cấp tuần",
+            ),
+        )
+
+    async def _execute_weekly_review(
+        self,
+        context_key: str,
+        chat_id: int,
+        thread_id: Optional[int],
+        topic_name: Optional[str],
+        trigger_label: str,
+    ) -> None:
+        if self._application is None:
+            return
+        agy_adapter = self.adapters.get("agy")
+        review_model = self.config.weekly_review_model
+        if agy_adapter is None or not agy_adapter.is_available():
+            err_msg = "Không tìm thấy CLI `agy` để chạy rà soát tuần."
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name="agy",
+                user_message=trigger_label,
+                status="UNAVAILABLE",
+                error=err_msg,
+                model=review_model,
+                tz_name=self.config.timezone,
+            )
+            await self._send_reply(chat_id, thread_id, f"❌ {err_msg}")
+            return
+
+        base_status = (
+            f"🔍 Đang rà soát & đề xuất nâng cấp tuần bằng @agy ({review_model})..."
+        )
+        status_msg = await self._application.bot.send_message(
+            chat_id=chat_id,
+            message_thread_id=thread_id,
+            text=base_status,
+        )
+        tracker = _LiveStatusTracker(status_msg, base_status)
+        heartbeat = asyncio.create_task(self._keep_status_alive(tracker))
+
+        prompt = build_prompt(
+            user_message=self._build_weekly_review_prompt(),
+            recent_context="",
+            tz_name=self.config.timezone,
+            topic_name=topic_name,
+        )
+
+        try:
+            result = await agy_adapter.run(
+                prompt=prompt,
+                workspace_dir=self.config.workspace_dir,
+                timeout=self.config.cli_timeout_seconds,
+                idle_timeout=self.config.cli_idle_timeout_seconds,
+                on_status=tracker.update,
+                task_key=context_key,
+                model=review_model,
+            )
+        finally:
+            heartbeat.cancel()
+            try:
+                await heartbeat
+            except asyncio.CancelledError:
+                pass
+            try:
+                await status_msg.delete()
+            except Exception:
+                pass
+
+        await self._deliver_agent_result(
+            result=result,
+            context_key=context_key,
+            agent_name="agy",
+            chat_id=chat_id,
+            thread_id=thread_id,
+            topic_name=topic_name,
+            user_log_label=trigger_label,
+            model=review_model,
+        )
+
     async def cmd_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._is_authorized(update) or not update.effective_message:
             return
@@ -223,7 +371,8 @@ class TelegramAgentHub:
             "**Các lệnh nhanh:**\n"
             "/today — Xem lịch hôm nay (Google Calendar + workspace)\n"
             "/week — Tổng hợp lịch 7 ngày tới, lịch thi & việc ưu tiên\n"
-            "/schedule — Xem hoặc bật/tắt nhắc lịch tự động sáng–tối\n"
+            "/review — Chạy ngay báo cáo rà soát & đề xuất nâng cấp tuần\n"
+            "/schedule — Xem hoặc bật/tắt lịch tự động (sáng, tối, rà soát tuần)\n"
             "/use <agent> — Đổi agent mặc định\n"
             "/status — Xem trạng thái các agent trên máy\n"
             "/new — Làm mới ngữ cảnh hội thoại (không xóa file lịch)\n"
@@ -266,6 +415,22 @@ class TelegramAgentHub:
         )
         self.queue.enqueue(context_key, prompt)
 
+    async def cmd_review(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        if not self._is_authorized(update) or not update.effective_message:
+            return
+        context_key, chat_id, thread_id, topic_name = self._context_key_from_update(update)
+        self._chat_meta[context_key] = (chat_id, thread_id, topic_name)
+        self.queue.schedule_exclusive(
+            context_key,
+            lambda: self._execute_weekly_review(
+                context_key=context_key,
+                chat_id=chat_id,
+                thread_id=thread_id,
+                topic_name=topic_name,
+                trigger_label="/review — Rà soát & đề xuất nâng cấp tuần (thủ công)",
+            ),
+        )
+
     async def cmd_schedule(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
     ) -> None:
@@ -275,11 +440,11 @@ class TelegramAgentHub:
             arg = context.args[0].lower()
             if arg == "on":
                 self.scheduler.set_enabled(True)
-                await update.effective_message.reply_text("🟢 Đã bật nhắc lịch chủ động sáng–tối.")
+                await update.effective_message.reply_text("🟢 Đã bật toàn bộ lịch tự động (sáng, tối & rà soát tuần).")
                 return
             if arg == "off":
                 self.scheduler.set_enabled(False)
-                await update.effective_message.reply_text("⏸️ Đã tạm tắt nhắc lịch chủ động.")
+                await update.effective_message.reply_text("⏸️ Đã tạm tắt toàn bộ lịch tự động.")
                 return
         await update.effective_message.reply_text(self.scheduler.describe())
 
@@ -337,6 +502,18 @@ class TelegramAgentHub:
             f"• Nhắc sáng–tối: {self.config.morning_briefing_time or 'tắt'} / {self.config.evening_checkin_time or 'tắt'}"
             f" ({'bật' if self.scheduler.enabled else 'tạm tắt'})"
         )
+        weekly_day_idx = parse_weekday(self.config.weekly_review_day)
+        weekly_day_label = (
+            WEEKDAY_NAMES_VI[weekly_day_idx]
+            if weekly_day_idx is not None
+            else self.config.weekly_review_day
+        )
+        weekly_label = (
+            f"{weekly_day_label} {self.config.weekly_review_time} (`{self.config.weekly_review_model}`)"
+            if self.config.weekly_review_time
+            else "tắt"
+        )
+        lines.append(f"• Rà soát tuần: {weekly_label}")
         await self._send_reply(
             update.effective_chat.id,
             update.effective_message.message_thread_id
@@ -408,6 +585,14 @@ class TelegramAgentHub:
 
         agy_adapter = self.adapters.get("agy")
         if agy_adapter is None or not agy_adapter.is_available():
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name="agy",
+                user_message="[Tin nhắn thoại]" + (f" {msg.caption}" if msg.caption else ""),
+                status="UNAVAILABLE",
+                error="Thiếu CLI agy để xử lý tin nhắn thoại.",
+                tz_name=self.config.timezone,
+            )
             await self._send_reply(
                 chat_id,
                 thread_id,
@@ -463,6 +648,14 @@ class TelegramAgentHub:
             )
         except Exception as exc:
             logger.exception("Voice note handling failed")
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name="agy",
+                user_message="[Tin nhắn thoại]" + (f" {msg.caption}" if msg.caption else ""),
+                status="VOICE_ERROR",
+                error=str(exc),
+                tz_name=self.config.timezone,
+            )
             await self._send_reply(
                 chat_id,
                 thread_id,
@@ -493,6 +686,7 @@ class TelegramAgentHub:
             thread_id=thread_id,
             topic_name=topic_name,
             user_log_label="[Tin nhắn thoại]" + (f" {msg.caption}" if msg.caption else ""),
+            model=agy_adapter.model,
         )
 
     async def handle_callback(
@@ -570,12 +764,37 @@ class TelegramAgentHub:
                 )
             except BadRequest as exc:
                 logger.warning("HTML send failed (%s); falling back to plain text", exc)
-                await self._application.bot.send_message(
-                    chat_id=chat_id,
-                    message_thread_id=thread_id,
-                    text=chunk,
-                    reply_markup=markup,
+                try:
+                    await self._application.bot.send_message(
+                        chat_id=chat_id,
+                        message_thread_id=thread_id,
+                        text=chunk,
+                        reply_markup=markup,
+                    )
+                except Exception as fallback_exc:
+                    logger.exception("Plain-text Telegram send also failed")
+                    self.context_store.append_history(
+                        context_key=ContextStore.make_key(chat_id, thread_id),
+                        agent_name="bot",
+                        user_message="[Telegram Send Failure]",
+                        assistant_reply=chunk[:500],
+                        status="SEND_ERROR",
+                        error=f"HTML: {exc} | Plain: {fallback_exc}",
+                        tz_name=self.config.timezone,
+                    )
+                    raise
+            except Exception as send_exc:
+                logger.exception("Telegram send_message failed")
+                self.context_store.append_history(
+                    context_key=ContextStore.make_key(chat_id, thread_id),
+                    agent_name="bot",
+                    user_message="[Telegram Send Failure]",
+                    assistant_reply=chunk[:500],
+                    status="SEND_ERROR",
+                    error=str(send_exc),
+                    tz_name=self.config.timezone,
                 )
+                raise
 
     async def _deliver_agent_result(
         self,
@@ -586,12 +805,32 @@ class TelegramAgentHub:
         thread_id: Optional[int],
         topic_name: Optional[str],
         user_log_label: str,
+        model: str = "",
     ) -> None:
         if result.cancelled:
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name=agent_name,
+                user_message=user_log_label,
+                status="CANCELLED",
+                error=strip_ansi(result.error),
+                model=model,
+                tz_name=self.config.timezone,
+            )
             return
 
         if not result.success:
             err_text = strip_ansi(result.error) or "Không rõ nguyên nhân."
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name=agent_name,
+                user_message=user_log_label,
+                assistant_reply=strip_ansi(result.output),
+                status="TIMEOUT" if result.timed_out else "ERROR",
+                error=err_text,
+                model=model,
+                tz_name=self.config.timezone,
+            )
             await self._send_reply(
                 chat_id,
                 thread_id,
@@ -603,6 +842,15 @@ class TelegramAgentHub:
         if not clean_output:
             stderr_text = strip_ansi(result.error)
             if stderr_text:
+                self.context_store.append_history(
+                    context_key=context_key,
+                    agent_name=agent_name,
+                    user_message=user_log_label,
+                    status="EMPTY",
+                    error=stderr_text,
+                    model=model,
+                    tz_name=self.config.timezone,
+                )
                 await self._send_reply(
                     chat_id,
                     thread_id,
@@ -620,6 +868,15 @@ class TelegramAgentHub:
             agent_name=agent_name,
             user_message=user_log_label,
             assistant_reply=reply_text,
+        )
+        self.context_store.append_history(
+            context_key=context_key,
+            agent_name=agent_name,
+            user_message=user_log_label,
+            assistant_reply=reply_text,
+            status="OK_CONFIRM" if needs_confirm else "OK",
+            model=model,
+            tz_name=self.config.timezone,
         )
 
         reply_markup: Optional[InlineKeyboardMarkup] = None
@@ -680,6 +937,14 @@ class TelegramAgentHub:
 
         adapter = self.adapters[agent_name]
         if not adapter.is_available():
+            self.context_store.append_history(
+                context_key=context_key,
+                agent_name=agent_name,
+                user_message=cleaned_message,
+                status="UNAVAILABLE",
+                error=f"Không tìm thấy CLI '{adapter.binary}' cho @{agent_name}.",
+                tz_name=self.config.timezone,
+            )
             await self._send_reply(
                 chat_id,
                 thread_id,
@@ -733,6 +998,7 @@ class TelegramAgentHub:
             thread_id=thread_id,
             topic_name=topic_name,
             user_log_label=cleaned_message,
+            model=adapter.model,
         )
 
     async def _post_init(self, application: Application) -> None:
@@ -758,6 +1024,7 @@ class TelegramAgentHub:
         app.add_handler(CommandHandler(["start", "help"], self.cmd_start))
         app.add_handler(CommandHandler("today", self.cmd_today))
         app.add_handler(CommandHandler("week", self.cmd_week))
+        app.add_handler(CommandHandler("review", self.cmd_review))
         app.add_handler(CommandHandler("schedule", self.cmd_schedule))
         app.add_handler(CommandHandler("use", self.cmd_use))
         app.add_handler(CommandHandler(["status", "agents"], self.cmd_status))

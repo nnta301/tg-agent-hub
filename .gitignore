@@ -6,5 +6,6 @@ __pycache__/
 logs/
 .pytest_cache/
 workspace/.contexts/
+workspace/.history/
 workspace/.voice/
 .vscode/

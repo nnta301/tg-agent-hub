@@ -129,7 +129,8 @@ Copy-Item .env.example .env
 - `/start`, `/help` — Xem hướng dẫn sử dụng.
 - `/today` — Xem lịch hôm nay (kết hợp Google Calendar + `workspace/`).
 - `/week` — Tổng hợp lịch 7 ngày tới, lịch thi sắp tới & việc ưu tiên cao.
-- `/schedule` (`/schedule on`, `/schedule off`) — Xem và bật/tắt nhắc lịch chủ động sáng–tối.
+- `/review` — Chạy ngay báo cáo rà soát & đề xuất nâng cấp tuần (bằng `@agy` với model `WEEKLY_REVIEW_MODEL`).
+- `/schedule` (`/schedule on`, `/schedule off`) — Xem và bật/tắt lịch tự động (sáng, tối và rà soát Chủ nhật 21:00).
 - `/use <agent>` — Đổi agent mặc định cho chat/topic hiện tại (`agy`, `claude`, `codex`).
 - `/status` (hoặc `/agents`) — Kiểm tra agent nào đang sẵn sàng trên máy và agent đang chọn.
 - `/new` — Xóa ngữ cảnh ngắn hạn của chat/topic hiện tại (không ảnh hưởng file trong `workspace/`).

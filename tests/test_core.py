@@ -10,7 +10,7 @@ from adapters.agy import AgyAdapter, parse_agy_stream_event
 from bot.context_store import ContextStore
 from bot.queue import ChatQueueManager
 from bot.router import parse_agent_prefix
-from bot.scheduler import parse_hhmm, seconds_until_next
+from bot.scheduler import DailyScheduler, parse_hhmm, parse_weekday, seconds_until_next
 from bot.utils import (
     build_prompt,
     extract_confirm_marker,
@@ -338,3 +338,156 @@ def test_claude_adapter_build_args_add_dirs_and_allowed_tools() -> None:
         "PowerShell(node *)",
         "Bash(node *)",
     ]
+
+
+def test_parse_weekday_and_weekly_seconds_until_next() -> None:
+    assert parse_weekday("sun") == 6
+    assert parse_weekday("Sunday") == 6
+    assert parse_weekday("CN") == 6
+    assert parse_weekday("Chủ nhật") == 6
+    assert parse_weekday("mon") == 0
+    assert parse_weekday("t2") == 0
+    assert parse_weekday(6) == 6
+    assert parse_weekday(7) is None
+    assert parse_weekday("nope") is None
+
+    # Saturday 2026-12-26 19:00 +07:00 (12:00 UTC) -> Sunday 2026-12-27 21:00 +07:00 (26h)
+    sat_evening = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+    assert seconds_until_next(21, 0, "Asia/Ho_Chi_Minh", now=sat_evening, weekday=6) == pytest.approx(
+        26 * 3600.0
+    )
+
+    # Sunday 2026-12-27 20:30 +07:00 (13:30 UTC) -> same Sunday 21:00 (30m)
+    sun_before = datetime(2026, 12, 27, 13, 30, tzinfo=timezone.utc)
+    assert seconds_until_next(21, 0, "Asia/Ho_Chi_Minh", now=sun_before, weekday=6) == pytest.approx(
+        1800.0
+    )
+
+    # Sunday 2026-12-27 21:00 +07:00 (14:00 UTC) -> next Sunday (7 days)
+    sun_exact = datetime(2026, 12, 27, 14, 0, tzinfo=timezone.utc)
+    assert seconds_until_next(21, 0, "Asia/Ho_Chi_Minh", now=sun_exact, weekday=6) == pytest.approx(
+        7 * 86400.0
+    )
+
+    scheduler = DailyScheduler("Asia/Ho_Chi_Minh")
+
+    async def _noop() -> None:
+        return None
+
+    assert scheduler.add_job("Tổng hợp sáng", "07:00", _noop) is True
+    assert scheduler.add_weekly_job("Rà soát tuần", "sun", "21:00", _noop) is True
+    assert scheduler.add_weekly_job("Bad day", "invalid", "21:00", _noop) is False
+    desc = scheduler.describe()
+    assert "07:00 hằng ngày" in desc
+    assert "Chủ Nhật 21:00 hằng tuần" in desc
+
+
+def test_agy_adapter_per_call_model_override() -> None:
+    adapter = AgyAdapter(binary="agy", model="", mode="auto", skip_permissions=True)
+    default_args = adapter.build_args("Normal chat")
+    assert "--model" not in default_args
+
+    override_args = adapter.build_args("Weekly review", model="gemini-4-neon-high")
+    assert override_args == [
+        "--output-format",
+        "stream-json",
+        "--mode=auto",
+        "--model",
+        "gemini-4-neon-high",
+        "--dangerously-skip-permissions",
+        "-p=Weekly review",
+    ]
+    assert adapter.model == ""
+
+    pinned = AgyAdapter(binary="agy", model="flash", mode="auto", skip_permissions=True)
+    assert "--model" in pinned.build_args("Hi", model="gemini-4-neon-high")
+    assert "gemini-4-neon-high" in pinned.build_args("Hi", model="gemini-4-neon-high")
+    assert "flash" not in pinned.build_args("Hi", model="gemini-4-neon-high")
+
+
+def test_context_store_daily_history_and_retention(tmp_path: Path) -> None:
+    store = ContextStore(tmp_path, max_turns=2, history_retention_days=30)
+    day_now = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)  # 19:00 +07:00
+    day_old = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
+
+    old_file = store.append_history(
+        context_key="chat_1",
+        agent_name="agy",
+        user_message="Old prompt",
+        assistant_reply="Old reply",
+        timestamp=day_old,
+    )
+    assert old_file.exists()
+
+    today_file = store.append_history(
+        context_key="chat_1",
+        agent_name="agy",
+        user_message="User prompt full text",
+        assistant_reply="Full assistant reply",
+        status="OK",
+        model="gemini-4-neon-high",
+        timestamp=day_now,
+    )
+    store.append_history(
+        context_key="chat_1",
+        agent_name="claude",
+        user_message="Failed prompt",
+        status="ERROR",
+        error="Permission denied",
+        timestamp=day_now,
+    )
+
+    assert not old_file.exists()  # auto-pruned when new day file was created
+    assert today_file.name == "2026-12-26.md"
+    content = today_file.read_text(encoding="utf-8")
+    assert "model=gemini-4-neon-high" in content
+    assert "User prompt full text" in content
+    assert "Full assistant reply" in content
+    assert "| @claude | ERROR]" in content
+    assert "Permission denied" in content
+
+    recent = store.list_recent_history_files(days=7, now=day_now)
+    assert recent == [today_file]
+
+
+@pytest.mark.asyncio
+async def test_queue_run_exclusive_serializes_with_batches() -> None:
+    events: list[str] = []
+
+    async def handler(key: str, messages: list[str]) -> None:
+        events.append(f"batch_start:{messages[0]}")
+        await asyncio.sleep(0.06)
+        events.append(f"batch_end:{messages[0]}")
+
+    async def exclusive() -> None:
+        events.append("exclusive_start")
+        await asyncio.sleep(0.02)
+        events.append("exclusive_end")
+
+    queue = ChatQueueManager(debounce_seconds=0.01, handler=handler)
+    queue.enqueue("chat_1", "A")
+    await asyncio.sleep(0.03)  # batch A is running
+    await queue.run_exclusive("chat_1", exclusive)
+
+    assert events == ["batch_start:A", "batch_end:A", "exclusive_start", "exclusive_end"]
+    await queue.shutdown()
+
+
+def test_config_weekly_review_fields(tmp_path: Path) -> None:
+    from bot.config import Config
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "TELEGRAM_BOT_TOKEN=tok\n"
+        "ALLOWED_USER_IDS=123\n"
+        "WEEKLY_REVIEW_DAY=sun\n"
+        "WEEKLY_REVIEW_TIME=21:00\n"
+        "WEEKLY_REVIEW_MODEL=gemini-4-neon-high\n"
+        "HISTORY_RETENTION_DAYS=45\n",
+        encoding="utf-8",
+    )
+    cfg = Config.from_env(env_path=env_file)
+    assert cfg.weekly_review_day == "sun"
+    assert cfg.weekly_review_time == "21:00"
+    assert cfg.weekly_review_model == "gemini-4-neon-high"
+    assert cfg.history_retention_days == 45

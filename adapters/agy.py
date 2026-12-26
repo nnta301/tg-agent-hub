@@ -13,6 +13,7 @@ from adapters.base import (
     BaseAgentAdapter,
     StatusCallback,
     _terminate_process,
+    wrap_windows_script,
 )
 
 logger = logging.getLogger(__name__)
@@ -131,10 +132,11 @@ class AgyAdapter(BaseAgentAdapter):
         self.allow_commands = tuple(c.strip() for c in allow_commands if c.strip())
         self.skip_permissions = skip_permissions
 
-    def build_args(self, prompt: str = "") -> list[str]:
+    def build_args(self, prompt: str = "", model: str | None = None) -> list[str]:
+        effective_model = (model if model is not None else self.model).strip()
         args = ["--output-format", "stream-json", f"--mode={self.mode}"]
-        if self.model:
-            args.extend(["--model", self.model])
+        if effective_model:
+            args.extend(["--model", effective_model])
         if self.skip_permissions:
             args.append("--dangerously-skip-permissions")
         elif self.allow_commands:
@@ -147,6 +149,18 @@ class AgyAdapter(BaseAgentAdapter):
         args.append(f"-p={prompt}")
         return args
 
+    def build_command(
+        self,
+        prompt: str = "",
+        model: str | None = None,
+    ) -> list[str]:
+        resolved = self.resolved_binary()
+        if not resolved:
+            raise FileNotFoundError(
+                f"Không tìm thấy CLI '{self.binary}' cho agent '@{self.name}'."
+            )
+        return wrap_windows_script(resolved, self.build_args(prompt, model=model))
+
     async def run(
         self,
         prompt: str,
@@ -155,9 +169,11 @@ class AgyAdapter(BaseAgentAdapter):
         task_key: str = "default",
         idle_timeout: int | None = None,
         on_status: StatusCallback | None = None,
+        model: str | None = None,
     ) -> AgentResult:
+        effective_model = (model if model is not None else self.model).strip()
         try:
-            cmd = self.build_command(prompt=prompt)
+            cmd = self.build_command(prompt=prompt, model=model)
         except FileNotFoundError as exc:
             return AgentResult(
                 success=False,
@@ -168,8 +184,9 @@ class AgyAdapter(BaseAgentAdapter):
 
         effective_idle = idle_timeout if (idle_timeout and idle_timeout > 0) else max(timeout, 180)
         logger.info(
-            "Running streaming agent=%s cwd=%s idle_timeout=%ss max_timeout=%ss",
+            "Running streaming agent=%s model=%s cwd=%s idle_timeout=%ss max_timeout=%ss",
             self.name,
+            effective_model or "default",
             workspace_dir,
             effective_idle,
             timeout,

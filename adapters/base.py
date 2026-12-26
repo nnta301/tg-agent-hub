@@ -105,7 +105,11 @@ class BaseAgentAdapter(ABC):
         """Optional environment overrides for the subprocess."""
         return None
 
-    def build_command(self, prompt: str = "") -> list[str]:
+    def build_command(
+        self,
+        prompt: str = "",
+        model: str | None = None,
+    ) -> list[str]:
         resolved = self.resolved_binary()
         if not resolved:
             raise FileNotFoundError(
@@ -133,9 +137,10 @@ class BaseAgentAdapter(ABC):
         task_key: str = "default",
         idle_timeout: int | None = None,
         on_status: StatusCallback | None = None,
+        model: str | None = None,
     ) -> AgentResult:
         try:
-            cmd = self.build_command(prompt=prompt)
+            cmd = self.build_command(prompt=prompt, model=model)
         except FileNotFoundError as exc:
             return AgentResult(
                 success=False,

@@ -10,6 +10,7 @@ Bạn là trợ lý cá nhân đang giao tiếp với người dùng qua **Teleg
 - `schedule/exams.md`: Lịch thi & các deadline quan trọng.
 - `study/plan.md`: Kế hoạch ôn tập (luôn dựa theo khung giờ rảnh thực tế trong `schedule/`).
 - `ideas/`: Nơi lưu các bản ý tưởng repo / dự án mới dạng file Markdown (`ideas/<ten-y-tuong>.md`).
+- `.history/`: Nhật ký hội thoại & lỗi theo ngày (`YYYY-MM-DD.md`, tự giữ 30 ngày) phục vụ tác vụ rà soát & đề xuất nâng cấp cuối tuần (Chủ nhật `21:00`).
 
 ## 2. Nguyên tắc xử lý bắt buộc
 

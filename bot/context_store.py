@@ -2,21 +2,31 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 _SAFE_KEY_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 _TURN_MARKER = "### ["
+_HISTORY_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.md$")
 
 
 class ContextStore:
-    """Stores per-chat/topic short-term context and default agent preference."""
+    """Stores per-chat/topic short-term context, daily history archive, and default agent."""
 
-    def __init__(self, workspace_dir: Path, max_turns: int = 12) -> None:
+    def __init__(
+        self,
+        workspace_dir: Path,
+        max_turns: int = 12,
+        history_retention_days: int = 30,
+    ) -> None:
         self.contexts_dir = workspace_dir / ".contexts"
         self.contexts_dir.mkdir(parents=True, exist_ok=True)
+        self.history_dir = workspace_dir / ".history"
+        self.history_dir.mkdir(parents=True, exist_ok=True)
         self.state_file = self.contexts_dir / "state.json"
         self.max_turns = max_turns
+        self.history_retention_days = max(1, history_retention_days)
 
     @staticmethod
     def make_key(chat_id: int, thread_id: int | None = None) -> str:
@@ -117,3 +127,114 @@ class ContextStore:
         path = self._context_path(context_key)
         if path.exists():
             path.unlink()
+
+    def append_history(
+        self,
+        context_key: str,
+        agent_name: str,
+        user_message: str,
+        assistant_reply: str = "",
+        status: str = "OK",
+        error: str = "",
+        model: str = "",
+        timestamp: datetime | None = None,
+        tz_name: str = "Asia/Ho_Chi_Minh",
+    ) -> Path:
+        """Append a full turn or error record to the daily archive in `workspace/.history/`."""
+        tz = ZoneInfo(tz_name)
+        current = timestamp.astimezone(tz) if timestamp is not None else datetime.now(tz)
+        date_str = current.strftime("%Y-%m-%d")
+        ts_str = current.strftime("%Y-%m-%d %H:%M:%S")
+
+        path = self.history_dir / f"{date_str}.md"
+        is_new_file = not path.exists()
+
+        meta_parts = [ts_str, context_key, f"@{agent_name}", status]
+        if model.strip():
+            meta_parts.append(f"model={model.strip()}")
+
+        lines = [f"## [{' | '.join(meta_parts)}]"]
+        cleaned_user = user_message.strip()
+        if cleaned_user:
+            lines.append(f"- **User:** {cleaned_user}")
+
+        cleaned_reply = assistant_reply.strip()
+        if cleaned_reply:
+            if len(cleaned_reply) > 12000:
+                cleaned_reply = cleaned_reply[:12000].rstrip() + "\n...[truncated]"
+            lines.append(f"- **Agent:**\n{cleaned_reply}")
+
+        cleaned_error = error.strip()
+        if cleaned_error:
+            if len(cleaned_error) > 3000:
+                cleaned_error = cleaned_error[:3000].rstrip() + "...[truncated]"
+            lines.append(f"- **Error:** {cleaned_error}")
+
+        entry = "\n".join(lines) + "\n\n"
+        with path.open("a", encoding="utf-8") as fh:
+            if is_new_file:
+                fh.write(f"# Nhật ký hội thoại & lỗi — {date_str}\n\n")
+            fh.write(entry)
+
+        if is_new_file:
+            self.prune_old_history(now=current, tz_name=tz_name)
+
+        return path
+
+    def prune_old_history(
+        self,
+        keep_days: int | None = None,
+        now: datetime | None = None,
+        tz_name: str = "Asia/Ho_Chi_Minh",
+    ) -> int:
+        """Delete daily history files older than `keep_days`."""
+        days = max(1, keep_days if keep_days is not None else self.history_retention_days)
+        tz = ZoneInfo(tz_name)
+        current = now.astimezone(tz) if now is not None else datetime.now(tz)
+        cutoff_date = (current - timedelta(days=days)).date()
+
+        removed = 0
+        for item in self.history_dir.iterdir():
+            if not item.is_file():
+                continue
+            match = _HISTORY_DATE_RE.match(item.name)
+            if not match:
+                continue
+            try:
+                file_date = datetime.strptime(match.group(1), "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            if file_date < cutoff_date:
+                try:
+                    item.unlink()
+                    removed += 1
+                except OSError:
+                    pass
+        return removed
+
+    def list_recent_history_files(
+        self,
+        days: int = 7,
+        now: datetime | None = None,
+        tz_name: str = "Asia/Ho_Chi_Minh",
+    ) -> list[Path]:
+        """Return existing daily history files within the last `days` days (oldest first)."""
+        tz = ZoneInfo(tz_name)
+        current = now.astimezone(tz) if now is not None else datetime.now(tz)
+        cutoff_date = (current - timedelta(days=max(1, days) - 1)).date()
+
+        found: list[tuple[datetime, Path]] = []
+        for item in self.history_dir.iterdir():
+            if not item.is_file():
+                continue
+            match = _HISTORY_DATE_RE.match(item.name)
+            if not match:
+                continue
+            try:
+                parsed = datetime.strptime(match.group(1), "%Y-%m-%d")
+            except ValueError:
+                continue
+            if parsed.date() >= cutoff_date:
+                found.append((parsed, item))
+        found.sort(key=lambda pair: pair[0])
+        return [item for _, item in found]
