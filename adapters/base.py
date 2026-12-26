@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import shutil
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
@@ -52,6 +53,23 @@ async def _terminate_process(proc: asyncio.subprocess.Process) -> None:
     if proc.returncode is not None:
         return
     try:
+        if os.name == "nt" and proc.pid:
+            killer = await asyncio.create_subprocess_exec(
+                "taskkill",
+                "/F",
+                "/T",
+                "/PID",
+                str(proc.pid),
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+            try:
+                await asyncio.wait_for(killer.wait(), timeout=3.0)
+            except asyncio.TimeoutError:
+                pass
+            if proc.returncode is not None:
+                return
         proc.terminate()
         try:
             await asyncio.wait_for(proc.wait(), timeout=3.0)
@@ -82,6 +100,10 @@ class BaseAgentAdapter(ABC):
     @abstractmethod
     def build_args(self, prompt: str = "") -> list[str]:
         """Return CLI arguments."""
+
+    def build_env(self) -> Optional[dict[str, str]]:
+        """Optional environment overrides for the subprocess."""
+        return None
 
     def build_command(self, prompt: str = "") -> list[str]:
         resolved = self.resolved_binary()
@@ -122,7 +144,16 @@ class BaseAgentAdapter(ABC):
                 agent_name=self.name,
             )
 
-        logger.info("Running agent=%s cwd=%s cmd=%s", self.name, workspace_dir, cmd[0])
+        effective_timeout: Optional[float] = (
+            float(timeout) if (timeout and timeout > 0) else None
+        )
+        logger.info(
+            "Running agent=%s cwd=%s cmd=%s max_timeout=%ss",
+            self.name,
+            workspace_dir,
+            cmd[0],
+            timeout,
+        )
         proc: Optional[asyncio.subprocess.Process] = None
         try:
             stdin_mode = (
@@ -136,6 +167,7 @@ class BaseAgentAdapter(ABC):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=str(workspace_dir),
+                env=self.build_env(),
             )
             self._active_processes[task_key] = proc
 
@@ -144,10 +176,13 @@ class BaseAgentAdapter(ABC):
                 if self.pass_prompt_via_stdin
                 else proc.communicate()
             )
-            stdout_bytes, stderr_bytes = await asyncio.wait_for(
-                communicate_coro,
-                timeout=timeout,
-            )
+            if effective_timeout is not None:
+                stdout_bytes, stderr_bytes = await asyncio.wait_for(
+                    communicate_coro,
+                    timeout=effective_timeout,
+                )
+            else:
+                stdout_bytes, stderr_bytes = await communicate_coro
         except asyncio.TimeoutError:
             if proc is not None:
                 await _terminate_process(proc)

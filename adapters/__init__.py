@@ -20,7 +20,11 @@ def create_adapters(config: "Config") -> dict[str, BaseAgentAdapter]:
             allow_commands=config.agy_allow_commands,
             skip_permissions=config.agy_skip_permissions,
         ),
-        "claude": ClaudeAdapter(binary=config.claude_bin),
+        "claude": ClaudeAdapter(
+            binary=config.claude_bin,
+            add_dirs=config.claude_add_dirs,
+            allowed_tools=config.claude_allowed_tools,
+        ),
         "codex": CodexAdapter(binary=config.codex_bin),
     }
 

@@ -40,6 +40,8 @@ class Config:
     agy_allow_commands: tuple[str, ...]
     agy_skip_permissions: bool
     claude_bin: str
+    claude_add_dirs: tuple[str, ...]
+    claude_allowed_tools: tuple[str, ...]
     codex_bin: str
     daily_briefing_chat_id: int | None
     morning_briefing_time: str
@@ -68,6 +70,8 @@ class Config:
         agy_allow_commands = _parse_csv_tuple(os.getenv("AGY_ALLOW_COMMANDS", "gcalendar"))
         agy_skip_permissions = _parse_bool(os.getenv("AGY_SKIP_PERMISSIONS", "false"))
         claude_bin = os.getenv("CLAUDE_BIN", "claude").strip() or "claude"
+        claude_add_dirs = _parse_csv_tuple(os.getenv("CLAUDE_ADD_DIRS", ""))
+        claude_allowed_tools = _parse_csv_tuple(os.getenv("CLAUDE_ALLOWED_TOOLS", ""))
         codex_bin = os.getenv("CODEX_BIN", "codex").strip() or "codex"
         raw_briefing_chat = os.getenv("DAILY_BRIEFING_CHAT_ID", "").strip()
         daily_briefing_chat_id = int(raw_briefing_chat) if raw_briefing_chat else None
@@ -89,6 +93,8 @@ class Config:
             agy_allow_commands=agy_allow_commands,
             agy_skip_permissions=agy_skip_permissions,
             claude_bin=claude_bin,
+            claude_add_dirs=claude_add_dirs,
+            claude_allowed_tools=claude_allowed_tools,
             codex_bin=codex_bin,
             daily_briefing_chat_id=daily_briefing_chat_id,
             morning_briefing_time=morning_briefing_time,

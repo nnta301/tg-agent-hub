@@ -281,3 +281,60 @@ def test_parse_hhmm_and_seconds_until_next() -> None:
     assert seconds_until_next(7, 30, "Asia/Ho_Chi_Minh", now=before) == pytest.approx(1800.0)
     # 07:00 local is already reached -> next day (86400s)
     assert seconds_until_next(7, 0, "Asia/Ho_Chi_Minh", now=before) == pytest.approx(86400.0)
+
+
+@pytest.mark.asyncio
+async def test_base_adapter_zero_timeout_means_unlimited(tmp_path: Path) -> None:
+    import sys
+
+    from adapters.base import BaseAgentAdapter
+
+    class _EchoAdapter(BaseAgentAdapter):
+        name = "echo"
+
+        def build_args(self, prompt: str = "") -> list[str]:
+            return ["-c", "import sys, time; time.sleep(0.05); print(sys.stdin.read().strip())"]
+
+    adapter = _EchoAdapter(binary=sys.executable)
+    result = await adapter.run("Xin chào Claude", workspace_dir=tmp_path, timeout=0)
+    assert result.success is True
+    assert result.timed_out is False
+    assert result.output == "Xin chào Claude"
+
+
+def test_claude_adapter_strips_claudecode_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    from adapters.claude import ClaudeAdapter
+
+    adapter = ClaudeAdapter(binary="claude")
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    assert adapter.build_env() is None
+
+    monkeypatch.setenv("CLAUDECODE", "1")
+    env = adapter.build_env()
+    assert env is not None
+    assert "CLAUDECODE" not in env
+
+
+def test_claude_adapter_build_args_add_dirs_and_allowed_tools() -> None:
+    from adapters.claude import ClaudeAdapter
+
+    adapter = ClaudeAdapter(
+        binary="claude",
+        model="opus",
+        add_dirs=(r"D:\OneDrive\Documents",),
+        allowed_tools=("PowerShell(node *)", "Bash(node *)"),
+    )
+    assert adapter.build_args() == [
+        "-p",
+        "--output-format",
+        "text",
+        "--permission-mode",
+        "acceptEdits",
+        "--model",
+        "opus",
+        "--add-dir",
+        r"D:\OneDrive\Documents",
+        "--allowedTools",
+        "PowerShell(node *)",
+        "Bash(node *)",
+    ]

@@ -6,7 +6,7 @@
 > - **IT3170 TTƯD** *(môn chuyên)*: chỉ giữ **1 buổi duy nhất đêm trước thi** (`T5 07/01, 20:15–21:45`).
 > - **SSH1151 TTHCM** *(môn khó ôn nhất — ưu tiên số 1)*: giải phóng 14h15p từ TTƯD + các khung Project/IoT sau bảo vệ 25/12 + lấp khoảng trống sau `01/01` để nâng lên tổng **27h05p / 19 buổi** theo chiến lược **lặp lại ngắt quãng 3 vòng** (*Vòng 1: Xây khung xương 1 trang/chương → Vòng 2: Nạp trọng tâm & đối chiếu ở các slot vàng 06/01 & 08/01 → Vòng 3: Test mù & tổng duyệt 09/01*).
 > - **Nước rút & giải phóng Project IoT (23–25/12):** Dồn ~5h20p tập trung (tối 23/12, tối 24/12, sáng 25/12) để bảo vệ xong Project IoT sáng `T6 25/12`; dừng hẳn `IoT — Việc nhóm nhẹ` từ sau `25/12` và chuyển các khung Project mùa thi (`26/12–16/01`) sang ôn thi (**+9h45p ròng**: TTHCM +4h30p, IELTS +2h15p, ML +1h30p, IoT +1h30p).
-> - **Lấp khoảng trống & tối ưu cân bằng môn (cập nhật 22/12):** Bổ sung 12 phiên (`+19h15p`) từ khung ML cũ & Buffer chiều CN, sau đó lấp nốt **5 phiên ôn thi (`+6h05p` tính cả mở rộng)** + **7 block nghỉ phục hồi** + chuẩn hóa **21 block ăn/nghỉ/di chuyển** bị cắt vụn sau `01/01` (xóa sạch mọi khoảng trắng > 15p). Quỹ `[ÔN THI]` mới: **TTHCM `27h05p`**, **IELTS `25h45p`**, **ML `25h`**, **CSDL `23h30p`**, **IoT `22h15p`**, **TTƯD `1h30p`**.
+> - **Lấp khoảng trống & tối ưu cân bằng môn (cập nhật 22/12, đồng bộ IoT 25/12):** Bổ sung 12 phiên (`+19h15p`) từ khung ML cũ & Buffer chiều CN, sau đó lấp nốt **5 phiên ôn thi (`+6h05p` tính cả mở rộng)** + **7 block nghỉ phục hồi** + chuẩn hóa **21 block ăn/nghỉ/di chuyển** bị cắt vụn sau `01/01` (xóa sạch mọi khoảng trắng > 15p), và đồng bộ lịch IoT `17–18/01` (`+2h45p` theo web ôn tập). Quỹ `[ÔN THI]` mới: **TTHCM `27h05p`**, **IELTS `25h45p`**, **ML `25h`**, **IoT `25h`**, **CSDL `23h30p`**, **TTƯD `1h30p`**.
 
 ## Mục tiêu hiện tại (7 buổi thi)
 1. **T4, 06/01 (12:30):** IT3190 — Nhập môn ML & KPDL (`Phòng máy_TTMT`)
@@ -35,50 +35,50 @@
   - `09:45–11:45`: **Học tại trường — Bảo vệ Project IoT**
   - *(Chiều Cốc Cốc `13:30–18:00`, tối học Tiếng Anh `20:00–22:00` giữ nguyên)*
 - **T7, 26/12:**
-  - `07:30–10:30`: IT3190 ML & KPDL — Hệ thống hóa lý thuyết (Phần 1) *(dời từ sáng 23/12)*
+  - `07:30–10:30`: IT3190 ML & KPDL — Tổng quan, tiền xử lý, hồi quy, hiệu chỉnh *(dời từ sáng 23/12)*
   - `11:00–12:00`: SSH1151 TTHCM — **Vòng 1:** Xây khung xương Chương 1–2 (1 trang/chương) *(dời từ tối 23/12)*
-  - `13:30–15:30`: IT3190 ML & KPDL — Hệ thống hóa lý thuyết (Phần 2) & bài tập tính toán *(bù vào khung ML deep work cũ)* ([Calendar](https://www.google.com/calendar/event?eid=YTc0NHY5ODVoNHI3b25rNGJtZWphMzN0NG8gdHVhbmFuaDMwMTIwMDZAbQ))
+  - `13:30–15:30`: IT3190 ML & KPDL — K-means, phân cụm phân cấp, k-NN *(bù vào khung ML deep work cũ)* ([Calendar](https://www.google.com/calendar/event?eid=YTc0NHY5ODVoNHI3b25rNGJtZWphMzN0NG8gdHVhbmFuaDMwMTIwMDZAbQ))
   - `16:15–17:45`: IT3090 CSDL — Mô hình ER & Đại số quan hệ
   - `19:00–20:30`: SSH1151 TTHCM — **Vòng 1:** Ôn lặp Chương 1–2 & hệ thống từ khóa *(chuyển từ `Project 1 / IoT`)*
 - **CN, 27/12:**
-  - `07:30–09:30`: IT3190 ML & KPDL — Thuật toán Supervised & bài tập
+  - `07:30–09:30`: IT3190 ML & KPDL — Cây quyết định, rừng ngẫu nhiên, SVM
   - `10:00–11:30`: SSH1151 TTHCM — **Vòng 1:** Xây khung xương Chương 3–4 (luận điểm & từ khóa)
   - `13:00–15:00`: IT3090 CSDL — Bài tập ER, Đại số quan hệ & SQL cơ bản *(từ khung Buffer; giữ 1h nghỉ `15:00–16:00`)* ([Calendar](https://www.google.com/calendar/event?eid=NDRuMmM2cmJoMHVjZnMwMWFrbWk0NzAwNHNfMjAyNjEyMjdUMDYwMDAwWiB0dWFuYW5oMzAxMjAwNkBt))
   - `19:00–20:00`: IELTS 4.5–5.5 — Ôn từ vựng & ngữ pháp nền
 - **T2, 28/12:**
   - `20:15–21:45`: IELTS 4.5–5.5 — Luyện nền Reading & Writing *(chuyển từ TTƯD)*
 - **T3, 29/12:**
-  - `07:30–09:30`: IT3190 ML & KPDL — Unsupervised, KPDL & đánh giá mô hình
+  - `07:30–09:30`: IT3190 ML & KPDL — Đánh giá mô hình, mạng nơ-ron
   - `10:15–11:30`: SSH1151 TTHCM — **Vòng 1:** Ôn lặp nhanh Chương 3–4 (Active Recall) *(lấp khung trống ML cũ)* ([Calendar](https://www.google.com/calendar/event?eid=c3BidXI3djMwbGJtaGNvaW1oaG1jc2liNGcgdHVhbmFuaDMwMTIwMDZAbQ))
   - `17:30–19:00`: IT3090 CSDL — SQL truy vấn & Phụ thuộc hàm
 - **T4, 30/12:**
   - `07:30–10:00`: IT3090 CSDL — SQL nâng cao, Đại số quan hệ & bài tập truy vấn *(chuyển từ TTƯD)*
-  - `19:00–20:15`: IT3190 ML & KPDL — Luyện bài tập tính toán & phân tích lỗi sai *(lấp khung trống ML cũ; nghỉ 15p trước TTHCM)* ([Calendar](https://www.google.com/calendar/event?eid=dXEzbWNkY2RzMW83cXUycWtvcDlnaHE4YmsgdHVhbmFuaDMwMTIwMDZAbQ))
+  - `19:00–20:15`: IT3190 ML & KPDL — Mô hình xác suất, MLE, MAP, Naive Bayes *(lấp khung trống ML cũ; nghỉ 15p trước TTHCM)* ([Calendar](https://www.google.com/calendar/event?eid=dXEzbWNkY2RzMW83cXUycWtvcDlnaHE4YmsgdHVhbmFuaDMwMTIwMDZAbQ))
   - `20:30–21:15`: SSH1151 TTHCM — **Vòng 1:** Xây khung xương Chương 5–6 (1 trang/chương)
 - **T5, 31/12:**
-  - `20:15–21:45`: IT3190 ML & KPDL — Luyện bài tập tính toán & tổng hợp công thức *(chuyển từ `Project 1`)*
+  - `20:15–21:45`: IT3190 ML & KPDL — GMM/EM, Apriori, đọc nhanh học tăng cường *(chuyển từ `Project 1`)*
 - **T6, 01/01:** Buổi học cuối môn IoT *(nếu nghỉ lễ Tết Dương lịch sẽ dư thêm chiều/tối để ôn bù ML/TTHCM)*
   - `08:55–09:45`: SSH1151 TTHCM — **Vòng 1:** Ôn nhanh khung ý Chương 1–6 (trước giờ học) *(tận dụng 50p trống sau khi dừng `IoT — Việc nhóm nhẹ`)* ([Calendar](https://www.google.com/calendar/event?eid=ZjNqbWlwM2owY3MwazVtdGlyYWF0bTgxMTQgdHVhbmFuaDMwMTIwMDZAbQ))
 
 ### Giai đoạn 2: Nước rút ML → Thi ML & Chốt TTHCM Vòng 1–2 (02/01 – 06/01)
 - **T7, 02/01:**
-  - `07:30–10:30`: IT3190 ML & KPDL — Tổng ôn & luyện đề 1
-  - `11:00–12:00`: IT3190 ML & KPDL — Chữa lỗi sai đề 1
+  - `07:30–10:30`: IT3190 ML & KPDL — Thi thử đề 20211, chữa bài, ôn chủ đề yếu
+  - `11:00–12:00`: IT3190 ML & KPDL — Làm lại câu sai
   - `13:30–15:30`: IT3090 CSDL — SQL nâng cao, Đại số quan hệ & tối ưu truy vấn *(lấp khung trống ML cũ)* ([Calendar](https://www.google.com/calendar/event?eid=bHVmZWZzMjFzYjgzb2Y3aHEybTgxODNoN2cgdHVhbmFuaDMwMTIwMDZAbQ))
   - `16:15–17:45`: SSH1151 TTHCM — **Vòng 1:** Chốt sơ đồ tư duy 6 chương & câu hỏi trọng tâm *(chuyển từ TTƯD)*
   - `19:00–20:30`: SSH1151 TTHCM — **Vòng 1:** Tự kiểm tra khung ý Chương 1–6 (Active Recall) *(chuyển từ `Project 1 / IoT`)*
 - **CN, 03/01:**
-  - `07:30–09:30`: IT3190 ML & KPDL — Luyện đề 2 & bài tập tính toán
+  - `07:30–09:30`: IT3190 ML & KPDL — Thi thử đề 20221, chữa bài
   - `10:00–11:30`: IT3090 CSDL — Chuẩn hóa (1NF–BCNF) & Transaction
   - `13:00–15:00`: IT3090 CSDL — Chuẩn hóa (1NF–BCNF), Phụ thuộc hàm & Transaction *(từ khung Buffer; giữ 1h nghỉ `15:00–16:00`)* ([Calendar](https://www.google.com/calendar/event?eid=NDRuMmM2cmJoMHVjZnMwMWFrbWk0NzAwNHNfMjAyNzAxMDNUMDYwMDAwWiB0dWFuYW5oMzAxMjAwNkBt))
   - `19:00–20:00`: SSH1151 TTHCM — **Vòng 1:** Active Recall khung ý Chương 1–6
 - **T2, 04/01:**
-  - `20:15–21:45`: IT3190 ML & KPDL — Rà lại công thức & điểm yếu
+  - `20:15–21:45`: IT3190 ML & KPDL — Công thức và bài tính tay
 - **T3, 05/01:** *(Ăn & nghỉ trưa `11:30–12:50`; di chuyển đến Cốc Cốc `12:50–13:30`; Chiều `13:30–18:00`: Internship Cốc Cốc đổi từ T6 08/01; Tối `20:00–22:00`: Tiếng Anh)*
-  - `07:30–09:30`: IT3190 ML & KPDL — Chốt toàn bộ dạng bài & đề mẫu
-  - `10:15–11:30`: IT3190 ML & KPDL — Rà lại lỗi sai đề mẫu & công thức trọng tâm *(lấp khung trống ML cũ)* ([Calendar](https://www.google.com/calendar/event?eid=YjNpYWN1b2wyNGZiYXVwaXZnaWplaWRhMnMgdHVhbmFuaDMwMTIwMDZAbQ))
+  - `07:30–09:30`: IT3190 ML & KPDL — Thi thử đề 20222, chữa bài
+  - `10:15–11:30`: IT3190 ML & KPDL — Câu sai còn lại, câu còn tranh cãi *(lấp khung trống ML cũ)* ([Calendar](https://www.google.com/calendar/event?eid=YjNpYWN1b2wyNGZiYXVwaXZnaWplaWRhMnMgdHVhbmFuaDMwMTIwMDZAbQ))
 - **T4, 06/01:** *(Ăn trưa & chuẩn bị đồ `10:45–11:50`; nghỉ giải lao `14:30–15:00` sau thi ML; về nhà sớm `17:00–17:40`, ăn tối `17:40–19:00`; block nghỉ phục hồi `19:00–20:30`)*
-  - `07:30–10:00`: IT3190 ML & KPDL — Ôn nhẹ, đọc tóm tắt trước thi
+  - `07:30–10:00`: IT3190 ML & KPDL — Ôn nhẹ: đọc tóm tắt và công thức, không làm đề mới
   - **`12:30–14:30`: [THI] IT3190 — Nhập môn ML & KPDL**
   - `15:00–17:00`: SSH1151 TTHCM — **Vòng 2:** Nạp trọng tâm Chương 1–3 & móc nối luận điểm *(chuyển từ TTƯD)* ([Calendar](https://www.google.com/calendar/event?eid=bWk2NzcyMnE0dWlmdXJjZTMwNWhmdW03c3MgdHVhbmFuaDMwMTIwMDZAbQ))
   - `20:30–21:15`: SSH1151 TTHCM — **Vòng 2:** Tự kiểm tra từ khóa Chương 1–3 (Active Recall) *(chuyển từ TTƯD)*
@@ -134,12 +134,14 @@
   - `13:30–15:30`: IT4735 IoT — Phần cứng, kết nối mạng & bài tập phân tích hệ thống *(lấp khung trống ML cũ)* ([Calendar](https://www.google.com/calendar/event?eid=ODZ2bDdjZ3JmbmVsODVocXVpNDAxMDMxdDQgdHVhbmFuaDMwMTIwMDZAbQ))
   - `16:15–17:45`: IT4735 IoT — Hệ thống hóa cảm biến, MQTT/HTTP & thực hành
   - `19:00–20:30`: IT4735 IoT — Luyện dạng bài thực hành & câu hỏi trọng tâm *(chuyển từ `Project 1 / IoT`)*
-- **CN, 17/01:**
+- **CN, 17/01:** *(Giữ trọn 1h nghỉ `15:00–16:00`; vận động / ăn tối `18:00–19:00`; lập kế hoạch tuần `20:30–21:00`; thời gian tự do `21:00–23:30`)*
   - `07:30–09:30`: IT4735 IoT — Luyện đề & bài tập hệ thống nhúng/mạng
   - `10:00–11:30`: IELTS 4.5–5.5 — Ôn trọng tâm Buổi 2
   - `13:00–15:00`: IT4735 IoT — Luyện đề tổng hợp, giao thức & bài tập ứng dụng *(từ khung Buffer; giữ 1h nghỉ `15:00–16:00`)* ([Calendar](https://www.google.com/calendar/event?eid=NDRuMmM2cmJoMHVjZnMwMWFrbWk0NzAwNHNfMjAyNzAxMTdUMDYwMDAwWiB0dWFuYW5oMzAxMjAwNkBt))
-  - `19:00–20:00`: IT4735 IoT — Tổng hợp ghi chú & phần thực hành
-- **T2, 18/01:**
+  - `16:00–18:00`: IT4735 IoT — Thi thử đề 2 & đề lạ *(chuyển từ `GPA — Ôn cách quãng` & rút gọn `Vận động / ăn tối` còn `18:00–19:00`)* ([Calendar](https://www.google.com/calendar/event?eid=ODhlbXNoanVoMjNxY2toZWpuMHFqZ2YxMDRfMjAyNzAxMTdUMDkwMDAwWiB0dWFuYW5oMzAxMjAwNkBt))
+  - `19:00–20:30`: IT4735 IoT — JWT, OTP, TLS & quy trình dự án *(mở rộng 1h30p khớp `lich.js`)* ([Calendar](https://www.google.com/calendar/event?eid=NDBra3Nrc2dsMzlmbnZzMHM3b3I2ZmhhMGNfMjAyNzAxMTdUMTIwMDAwWiB0dWFuYW5oMzAxMjAwNkBt))
+- **T2, 18/01:** *(Ăn trưa `12:00–12:30`, nghỉ trưa `12:45–13:30` tại Cốc Cốc)*
+  - `12:30–12:45`: IT4735 IoT — Phiên mini: câu sai đến hạn (15p) *(giữ nhịp SRS giữa ngày ôn IELTS)* ([Calendar](https://www.google.com/calendar/event?eid=cjI5ajJhOHExOTBscWhuM2JzZGI3MWduY28gdHVhbmFuaDMwMTIwMDZAbQ))
   - `20:15–21:45`: IELTS 4.5–5.5 — Chốt trước Buổi 2
 - **T3, 19/01:** *(Ôn tại nhà; ăn & nghỉ trưa `11:30–13:30`; nghỉ giải lao `16:30–17:00`; ăn tối `18:30–19:20`; di chuyển nhà → trung tâm `19:20–20:00` đủ 40p)*
   - `07:30–09:30`: IT4735 IoT — Tổng ôn chuyên sâu & giải đề
@@ -159,3 +161,5 @@
 - 2026-12-22: Đã chốt & đồng bộ lịch **nước rút + bảo vệ Project IoT** (`23/12–25/12`, ~5h20p tập trung + nộp sớm `K234+` tối 24/12), dừng hẳn `IoT — Việc nhóm nhẹ` từ sau `25/12/2026`, và chuyển đổi các khung Project/IoT trong mùa thi (`26/12–16/01`) sang `[ÔN THI]` (**+9h45p ròng**: TTHCM +4h30p, IELTS +2h15p, ML +1h30p, IoT +1h30p).
 - 2026-12-22: Đã lấp **12 khoảng trống** (`+19h15p`: CSDL +9h, IoT +6h30p, ML +2h30p, TTHCM +1h15p) từ các khung ML cũ & Buffer chiều CN (giữ trống nghỉ phục hồi tối `06/01`, chiều `09/01`, tối `20/01`), đồng thời dọn **9 mục ảo** sau `01/01` và chỉnh chuẩn **11 mục di chuyển/ăn tối** (đặc biệt `T3 19/01` 40p từ nhà `19:20–20:00` đi thi IELTS Buổi 2 và `T4 20/01` `14:00–14:45` đi thi IoT).
 - 2026-12-22: Đã lấp kín toàn bộ các khoảng trống còn lại (`01/01`, `05/01`, `06/01`, `08/01`, `09/01`, `10/01`, `12/01`, `13/01`, `15/01`, `17/01`, `19/01`, `20/01` + 3 CN): tạo mới **5 phiên `[ÔN THI]`** (`+6h05p` tính cả mở rộng `08/01` & `15/01` lên tròn 3h: TTHCM `+3h20p`, CSDL `+1h30p`, IELTS `+1h15p`), **7 block nghỉ giải lao/phục hồi** màu xanh lá và kéo giãn chuẩn hóa **21 block ăn trưa/nghỉ/di chuyển/ăn tối** — loại sạch mọi khoảng trắng > 15p trên toàn lịch mùa thi.
+- 2026-12-24: Đã cập nhật chi tiết nội dung toàn bộ **13 buổi ôn tập môn `IT3190 ML & KPDL`** (`26/12/2026 – 06/01/2027`, giữ nguyên 25 giờ & các khung giờ) theo lộ trình chủ đề và luyện đề 20211 / 20221 / 20222 trên Google Calendar và đồng bộ vào `study/plan.md`.
+- 2026-12-25: Đã đồng bộ khung giờ IoT ngày **CN 17/01** (`b8` đổi từ `15:30–17:30` → `16:00–18:00` giữ tròn 1h nghỉ `15:00–16:00`, `b9` `19:00–20:30` khớp `lich.js`) và **T2 18/01** (`b10` phiên mini 15p `12:30–12:45` trong giờ nghỉ trưa Cốc Cốc) trên cả `IoT/OnTap/js/data/lich.js`, Google Calendar (0 xung đột) và `study/plan.md` (tổng IoT: **25h / 15 buổi**).

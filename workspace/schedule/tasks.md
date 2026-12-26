@@ -15,3 +15,4 @@
 - [x] Cập nhật lịch đi học / đi làm cố định vào `schedule/routine.md` (2026-12-22)
 - [x] Cập nhật quy tắc giờ ngủ & di chuyển vào `schedule/rules.md` (2026-12-22)
 - [x] Đồng bộ 7 buổi thi cuối kỳ + đổi ca Cốc Cốc (Phương án 1) lên Google Calendar (2026-12-22)
+- [x] Sửa các lỗi `@claude` tìm thấy khi review 4 web ôn tập ML, CSDL, IoT, IELTS (2026-12-25)
