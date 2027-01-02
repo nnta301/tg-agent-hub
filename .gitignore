@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+logs/
+.pytest_cache/
+workspace/*
+!workspace/AGENTS.md
+!workspace/ideas/
+workspace/ideas/*
+!workspace/ideas/README.md
+.vscode/
